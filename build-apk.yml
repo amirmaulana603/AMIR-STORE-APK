@@ -1,0 +1,214 @@
+
+name: Build AMIR STORE APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-apk.yml'
+      - 'app-icon.png'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ambil repository
+        uses: actions/checkout@v4
+
+      - name: Siapkan Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Siapkan Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Buat proyek Android
+        shell: bash
+        run: |
+          mkdir -p app/src/main/java/com/amirstore/app
+          mkdir -p app/src/main/res/values
+          mkdir -p app/src/main/res/drawable-nodpi
+
+          if [ ! -f app-icon.png ]; then
+            echo "ERROR: app-icon.png tidak ditemukan!"
+            exit 1
+          fi
+
+          cp app-icon.png app/src/main/res/drawable-nodpi/app_icon.png
+
+          cat > settings.gradle <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "AMIR-STORE"
+          include ':app'
+          EOF
+
+          cat > build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.7.3' apply false
+          }
+          EOF
+
+          cat > app/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application'
+          }
+
+          android {
+              namespace 'com.amirstore.app'
+              compileSdk 35
+
+              defaultConfig {
+                  applicationId 'com.amirstore.app'
+                  minSdk 21
+                  targetSdk 28
+                  versionCode 2
+                  versionName '1.1'
+              }
+
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+
+              <application
+                  android:theme="@style/AppTheme"
+                  android:label="AMIR STORE"
+                  android:icon="@drawable/app_icon"
+                  android:roundIcon="@drawable/app_icon"
+                  android:usesCleartextTraffic="false"
+                  android:hardwareAccelerated="true">
+
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:screenOrientation="portrait">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/res/values/styles.xml <<'EOF'
+          <resources>
+              <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+                  <item name="android:fontFamily">sans</item>
+                  <item name="android:colorAccent">#16C85C</item>
+                  <item name="android:statusBarColor">#064B2B</item>
+                  <item name="android:navigationBarColor">#064B2B</item>
+                  <item name="android:windowLightStatusBar">false</item>
+              </style>
+          </resources>
+          EOF
+
+          cat > app/src/main/java/com/amirstore/app/MainActivity.java <<'EOF'
+          package com.amirstore.app;
+
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.graphics.Color;
+          import android.view.View;
+          import android.webkit.WebView;
+          import android.webkit.WebViewClient;
+          import android.webkit.WebChromeClient;
+          import android.widget.FrameLayout;
+          import android.widget.ProgressBar;
+
+          public class MainActivity extends Activity {
+              private WebView webView;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+
+                  getWindow().setStatusBarColor(Color.rgb(6,75,43));
+                  getWindow().setNavigationBarColor(Color.rgb(6,75,43));
+
+                  FrameLayout layout = new FrameLayout(this);
+
+                  webView = new WebView(this);
+                  webView.getSettings().setJavaScriptEnabled(true);
+                  webView.getSettings().setDomStorageEnabled(true);
+                  webView.getSettings().setMediaPlaybackRequiresUserGesture(true);
+                  webView.setWebViewClient(new WebViewClient());
+
+                  ProgressBar progress = new ProgressBar(this, null,
+                      android.R.attr.progressBarStyleHorizontal);
+                  progress.setMax(100);
+
+                  webView.setWebChromeClient(new WebChromeClient() {
+                      @Override
+                      public void onProgressChanged(WebView view, int value) {
+                          progress.setProgress(value);
+                          progress.setVisibility(value >= 100 ? View.GONE : View.VISIBLE);
+                      }
+                  });
+
+                  layout.addView(webView,
+                      new FrameLayout.LayoutParams(-1, -1));
+
+                  FrameLayout.LayoutParams progressParams =
+                      new FrameLayout.LayoutParams(-1, 5);
+                  layout.addView(progress, progressParams);
+
+                  setContentView(layout);
+
+                  webView.loadUrl(
+                      "https://amirmaulana603.github.io/Website.amir-store/pelanggan.html"
+                  );
+              }
+
+              @Override
+              public void onBackPressed() {
+                  if (webView != null && webView.canGoBack()) {
+                      webView.goBack();
+                  } else {
+                      super.onBackPressed();
+                  }
+              }
+
+              @Override
+              protected void onDestroy() {
+                  if (webView != null) webView.destroy();
+                  super.onDestroy();
+              }
+          }
+          EOF
+
+      - name: Bangun APK
+        run: gradle assembleDebug
+
+      - name: Simpan APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: AMIR-STORE-APK-LOGO-BARU
+          path: app/build/outputs/apk/debug/app-debug.apk
