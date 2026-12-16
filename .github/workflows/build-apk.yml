@@ -6,7 +6,7 @@ on:
   push:
     paths:
       - '.github/workflows/build-apk.yml'
-      - 'file_00000000ccf08211af37286686c2d18b.png'
+      - 'file_0000000034688211bb24740966521f3f.png'
 
 permissions:
   contents: read
@@ -35,7 +35,7 @@ jobs:
         run: |
           set -e
 
-          ICON="file_00000000ccf08211af37286686c2d18b.png"
+          ICON="file_0000000034688211bb24740966521f3f.png"
 
           if [ ! -s "$ICON" ]; then
             echo "ERROR: File logo tidak ditemukan!"
@@ -50,9 +50,11 @@ jobs:
           from PIL import Image
           import os
 
-          source = Image.open(
-              "file_00000000ccf08211af37286686c2d18b.png"
-          ).convert("RGBA")
+          icon = "file_0000000034688211bb24740966521f3f.png"
+
+          source = Image.open(icon).convert("RGBA")
+
+          print("Ukuran logo asli:", source.size)
 
           sizes = {
               "mdpi": 48,
@@ -71,7 +73,11 @@ jobs:
                   Image.Resampling.LANCZOS
               )
 
-              output.save(f"{folder}/app_icon.png", "PNG")
+              output.save(
+                  f"{folder}/app_icon.png",
+                  "PNG"
+              )
+
               print("Logo berhasil dibuat:", density)
 
           print("Semua ikon berhasil dibuat.")
@@ -88,6 +94,7 @@ jobs:
                   gradlePluginPortal()
               }
           }
+
           dependencyResolutionManagement {
               repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
               repositories {
@@ -95,6 +102,7 @@ jobs:
                   mavenCentral()
               }
           }
+
           rootProject.name = "AMIR-STORE"
           include ':app'
           EOF
@@ -118,8 +126,8 @@ jobs:
                   applicationId 'com.amirstore.app'
                   minSdk 21
                   targetSdk 28
-                  versionCode 4
-                  versionName '1.3'
+                  versionCode 5
+                  versionName '1.4'
               }
 
               compileOptions {
@@ -145,10 +153,12 @@ jobs:
                       android:name=".MainActivity"
                       android:exported="true"
                       android:screenOrientation="portrait">
+
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
                       </intent-filter>
+
                   </activity>
               </application>
           </manifest>
@@ -200,6 +210,7 @@ jobs:
                   ProgressBar progress = new ProgressBar(
                       this, null, android.R.attr.progressBarStyleHorizontal
                   );
+
                   progress.setMax(100);
 
                   webView.setWebChromeClient(new WebChromeClient() {
@@ -253,5 +264,5 @@ jobs:
       - name: Simpan APK
         uses: actions/upload-artifact@v4
         with:
-          name: AMIR-STORE-APK-LOGO-BARU
+          name: AMIR-STORE-APK-EMERALD-ICON
           path: app/build/outputs/apk/debug/app-debug.apk
